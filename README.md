@@ -26,13 +26,16 @@ uv run support-report setup --initial-state-directory <path to your state files>
 ```
 
 ## Pipeline execution
-Once the schema is created and the initial data is loaded, process the delta files using the `data_ingest` command.
+Once the schema is created and the initial data is loaded, process the delta files using the `ingest_deltas` command.
 
 ```bash
 uv run support-report ingest_deltas
 ```
 
 Once the delta files are ingested, the final report can be generated and the business questions can be answered.
+
+The pipeline will not re-ingest deltas that have already been ingested unless the `--reprocess-loaded-deltas` flag is used. Please note that the history tables will contain both the existing state and the newly ingested delta state even if the data is the same.
+You can choose months to process deltas for using one or more `-m <YYYYMM>` arguments. The initial january load *cannot* be re-processed this way. 
 
 ## Support Report Generation
 The report is defined as a view in the duckdb database. To export the report to csv, use the following command to generate a `support-report.csv` file in the existing directory.
