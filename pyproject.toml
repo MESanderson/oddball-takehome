@@ -1,0 +1,29 @@
+[project]
+name = "support-report"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "duckdb[all]>=2.0.1",
+    "polars>=2.2.0",
+]
+
+[tool.uv.workspace]
+members = [
+    ".",
+]
+
+[project.scripts]
+support-report = "support_report.main:cli_script_entry"
+
+[tool.uv]
+package = true
+
+[tool.uv.sources]
+support-report = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "support-report",
+]
