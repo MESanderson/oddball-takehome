@@ -62,9 +62,9 @@ which will give an output of
 │ contact_center_name │ total_interactions │
 │       varchar       │       int128       │
 ├─────────────────────┼────────────────────┤
-│ Richmond VA MA      │                  1 │
-│ Atlanta GA SE       │                  4 │
-│ Boston MA NE        │                  5 │
+│ Boston MA NE        │                 13 │
+│ Richmond VA E       │                  7 │
+│ Atlanta GA SE       │                  8 │
 └─────────────────────┴────────────────────┘
 ```
 showing the total number of interactions by contact center
@@ -76,14 +76,14 @@ To answer this question, execute the following sql using the duckdb cli
 duckdb support_report.db -init answer_scripts/Answer2.sql --no-stdin
 ```
 
-which will give an output of
+which will give an output showing March was the month with the highest total interaction volume
 
 ```bash
 ┌───────────────────┬─────────────┐
 │ interaction_month │ total_count │
 │      varchar      │   int128    │
 ├───────────────────┼─────────────┤
-│ Jan               │          10 │
+│ Mar               │          11 │
 └───────────────────┴─────────────┘
 ```
 
