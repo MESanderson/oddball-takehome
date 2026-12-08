@@ -70,7 +70,7 @@ which will give an output of
 │ Atlanta GA SE       │                  8 │
 └─────────────────────┴────────────────────┘
 ```
-showing the total number of interactions by contact center
+showing the total number of interactions by contact center. The sql file is a simple count of interaction rows by contact_center_name from the support-report.
 
 ### 2. Which month (Jan, Feb, or Mar) had the highest total interaction volume?
 To answer this question, execute the following sql using the duckdb cli
@@ -86,10 +86,11 @@ which will give an output showing March was the month with the highest total int
 │ interaction_month │ total_count │
 │      varchar      │   int128    │
 ├───────────────────┼─────────────┤
-│ Mar               │          11 │
+│ Mar               │          10 │
 └───────────────────┴─────────────┘
 ```
 
+The `Answer2.sql` file sums the `total_interactions` column grouped by the `interaction_month` and only shows the month with the highest count, which is March
 
 ### 3. Which contact center had the longest average phone call duration (total_call_duration)?
 
@@ -106,15 +107,34 @@ which will output the following
 │ contact_center_name │ avg_call_duration_minutes │
 │       varchar       │          double           │
 ├─────────────────────┼───────────────────────────┤
-│ Atlanta GA SE       │                      10.8 │
-│ Boston MA NE        │        11.666666666666666 │
+│ Atlanta GA SE       │                       9.0 │
 │ Richmond VA E       │        10.333333333333334 │
+│ Boston MA NE        │         10.76923076923077 │
 └─────────────────────┴───────────────────────────┘
 ```
 Shwoing that `Boston MA NE` has the longest average call duration
 
 #### Why might this be the case based on the interactions data?
-The report asks specifically to use the `total_call_duration` column which is only populated for phone_calls. However there are other categories of interactions such as `web` and `email` that require work but log no phone call minutes.
+The report asks specifically to use the `total_call_duration` column which is only populated for phone_calls and is 0 for non phone calls . However there are other categories of interactions such as `web` and `email` that require work but log no phone call minutes and are still included in the call_duration due to the instructions indicating that total sum of `call_duration` should be used. This has the effect of weighting the averages lower than the should be.
+
+If the intention was to not include `call_duration` in the calculation when the channel was not a phone, the values would be:
+
+```bash
+┌─────────────────────┬───────────────────────────┐
+│ contact_center_name │ avg_call_duration_minutes │
+│       varchar       │          double           │
+├─────────────────────┼───────────────────────────┤
+│ Atlanta GA SE       │                      13.5 │
+│ Richmond VA E       │                      15.5 │
+│ Boston MA NE        │        12.727272727272727 │
+└─────────────────────┴───────────────────────────┘
+```
+
+which you can get with the following command that re-writes the `support-report` logic to only count call duration when the channel is a `phone`
+
+```bash
+duckdb support_report.db -init answer_scripts/Answer3_phone_duration_only.sql --no-stdin
+```
 
 #### What approach would you recommend to measure agent work time more accurately?
 Using the interaction_start/end times would give a more accurate measure of the amount of work an agent did and would not overly weight the metric to phone call interactions. Modifying the support-report query to analyze interaction duration rather than call duration gives the following results and shows `Atlanta GA SE` had the longest average interaction time.
