@@ -54,7 +54,7 @@ def load_initial_state(
         )
 
         con.sql(f"""
-        INSERT INTO warehouse.{file.stem}_history ({",".join(polars_df.columns)})
+        INSERT INTO {file.stem}_history ({",".join(polars_df.columns)})
         SELECT * FROM polars_df
         """)
         logger.info(f"Loaded {polars_df.shape[1]} rows from {file}")
@@ -63,14 +63,14 @@ def load_initial_state(
 def load_delta_file(
     con: duckdb.DuckDBPyConnection,
     delta_file_path: pathlib.Path,
-    reprocess_loaded_deltas: bools = False,
+    reprocess_loaded_deltas: bool = False,
 ) -> None:
     """Function to load a delta file into the corresponding history table"""
 
     table_name, _delta, data_date_str = delta_file_path.stem.rsplit("_", 2)
 
     previously_loaded_deltas = con.sql(
-        f"SELECT DISTINCT file_source from warehouse.{table_name}_history;"
+        f"SELECT DISTINCT file_source from {table_name}_history;"
     ).fetchall()
     previously_loaded_deltas = set(
         pathlib.Path(p[0]).name for p in previously_loaded_deltas
@@ -96,7 +96,7 @@ def load_delta_file(
     # Load delta
     con.sql(f"BEGIN TRANSACTION;")
     con.sql(f"""
-    INSERT INTO warehouse.{table_name}_history ({",".join(history_df.columns)})
+    INSERT INTO {table_name}_history ({",".join(history_df.columns)})
     SELECT * FROM history_df
     """)
     con.sql("COMMIT;")

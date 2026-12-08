@@ -1,6 +1,8 @@
+"""Module for initializing duck db schema."""
+
 # Schemas
 AGENT_HISTORY_SCHEMA = """
-CREATE OR REPLACE table warehouse.agents_history (
+CREATE OR REPLACE table agents_history (
     agent_id            string,
     full_name           string,
     contact_center_id   string, 
@@ -14,22 +16,26 @@ CREATE OR REPLACE table warehouse.agents_history (
 """
 
 AGENT_VIEW = """
-CREATE OR REPLACE VIEW warehouse.agents as (
+CREATE OR REPLACE VIEW agents as (
     SELECT 
         agent_id
         ,full_name
-        ,contact_center_id
+        ,(case when contact_center_id in (select contact_center_id from contact_centers) 
+            then contact_center_id else 'Unknown' 
+        end) as contact_center_id
         ,hire_date
-        ,category_id
-    from warehouse.agents_history
-    qualify row_number() over (partition by agent_id order by data_date, load_time desc) = 1
+        ,(case when category_id in (select category_id from service_categories) 
+            then category_id else 'Unknown' 
+        end) as category_id
+    from agents_history
+    qualify row_number() over (partition by agent_id order by data_date desc, load_time desc) = 1
         and not is_deleted
     order by agent_id
 )
 """
 
 CONTACT_CENTER_HISTORY_SCHEMA = """
-CREATE OR REPLACE table warehouse.contact_centers_history (
+CREATE OR REPLACE table contact_centers_history (
     contact_center_id           string,
     contact_center_name         string,
     location                    string,
@@ -41,20 +47,20 @@ CREATE OR REPLACE table warehouse.contact_centers_history (
 """
 
 CONTACT_CENTER_VIEW = """
-CREATE OR REPLACE VIEW warehouse.contact_centers as (
+CREATE OR REPLACE VIEW contact_centers as (
     SELECT 
         contact_center_id
         ,contact_center_name
         ,location
-    from warehouse.contact_centers_history
-    qualify row_number() over (partition by contact_center_id order by data_date, load_time desc) = 1
+    from contact_centers_history
+    qualify row_number() over (partition by contact_center_id order by data_date desc, load_time desc) = 1
         and not is_deleted
     order by contact_center_id
 )
 """
 
 SERVICE_CATEGORY_HISTORY_SCHEMA = """
-CREATE OR REPLACE table warehouse.service_categories_history (
+CREATE OR REPLACE table service_categories_history (
     category_id            string,
     category_name          string,
     department             string,
@@ -66,20 +72,20 @@ CREATE OR REPLACE table warehouse.service_categories_history (
 """
 
 SERVICE_CATEGORY_VIEW = """
-CREATE OR REPLACE VIEW warehouse.service_categories as (
+CREATE OR REPLACE VIEW service_categories as (
     SELECT 
         category_id
         ,category_name
         ,department
-    from warehouse.service_categories_history
-    qualify row_number() over (partition by category_id order by data_date, load_time desc) = 1
+    from service_categories_history
+    qualify row_number() over (partition by category_id order by data_date desc, load_time desc) = 1
         and not is_deleted
     order by category_id
 )
 """
 
 INTERACTIONS_HISTORY_SCHEMA = """
-CREATE OR REPLACE table warehouse.interactions_history (
+CREATE OR REPLACE table interactions_history (
     interaction_id              string,
     timestamp                   TIMESTAMP,
     channel                     string,
@@ -99,21 +105,27 @@ CREATE OR REPLACE table warehouse.interactions_history (
 """
 
 INTERACTIONS_VIEW = """
-CREATE OR REPLACE VIEW warehouse.interactions as (
+CREATE OR REPLACE VIEW interactions as (
     SELECT 
         interaction_id
         ,timestamp
         ,channel
-        ,category_id
-        ,agent_id
-        ,contact_center_id
+        ,(case when category_id in (select category_id from service_categories) 
+            then category_id else 'Unknown' 
+        end) as category_id
+        ,(case when agent_id in (select agent_id from agents) 
+            then agent_id else 'Unknown' 
+        end) as agent_id
+        ,(case when contact_center_id in (select contact_center_id from contact_centers) 
+            then contact_center_id else 'Unknown' 
+        end) as contact_center_id
         ,interaction_start
         ,agent_resolution_timestamp
         ,interaction_end
         ,call_duration_minutes
         ,satisfaction_rating
-        ,row_number() over (partition by interaction_id order by data_date, load_time desc) as debug_rank
-    from warehouse.interactions_history
+        ,row_number() over (partition by interaction_id order by timestamp desc, load_time desc) as debug_rank
+    from interactions_history
     qualify row_number() over (partition by interaction_id order by load_time desc) = 1
         and not is_deleted
     order by interaction_id
@@ -123,16 +135,16 @@ CREATE OR REPLACE VIEW warehouse.interactions as (
 REPORT_VIEW = """
 CREATE OR REPLACE VIEW support_report as (
 SELECT
-        strftime(i.timestamp, '%Y-%m') as interaction_month
+        strftime(i.interaction_start, '%Y-%m') as interaction_month
         ,cc.contact_center_name
         ,coalesce(sc.department, 'Unknown') as department
         ,count(i) as total_interactions
         ,countif(i.channel = 'phone') as total_calls
         ,sum(i.call_duration_minutes) as total_call_duration
     FROM
-        warehouse.interactions as i
-    LEFT JOIN warehouse.contact_centers cc on i.contact_center_id = cc.contact_center_id
-    LEFT JOIN warehouse.service_categories sc on i.category_id = sc.category_id
+        interactions as i
+    LEFT JOIN contact_centers cc on i.contact_center_id = cc.contact_center_id
+    LEFT JOIN service_categories sc on i.category_id = sc.category_id
     GROUP BY interaction_month, cc.contact_center_name, sc.department
     ORDER BY interaction_month, contact_center_name, department
     );
