@@ -30,7 +30,10 @@ def load_initial_state(con, state_dir):
         logger.info(f"Loading Initial state from {file}")
         polars_df = ps.read_csv(file)
         polars_df = clean_dataframe(polars_df)
-        polars_df = polars_df.with_columns(ps.lit(str(file)).alias("file_source"))
+        polars_df = polars_df.with_columns(
+            ps.lit(str(file)).alias("file_source"), 
+            ps.lit(datetime.date(2025,1,1)).alias('data_date')  # Default initial load date to january. this is not a good idea for maintainability
+        )
 
         con.sql(f"""
         INSERT INTO warehouse.{file.stem}_history ({','.join(polars_df.columns)})
@@ -51,7 +54,7 @@ def add_delta(con, delta_file_path):
 
 def load_delta_file(con, delta_file_path, reprocess_loaded_deltas=False):
 
-    table_name = delta_file_path.stem.rsplit('_', 2)[0]
+    table_name, _delta, data_date_str = delta_file_path.stem.rsplit('_', 2)
 
     previously_loaded_deltas = con.sql(f"SELECT DISTINCT file_source from warehouse.{table_name}_history;").fetchall()
     previously_loaded_deltas = set(pathlib.Path(p[0]).name for p in previously_loaded_deltas)
@@ -60,14 +63,14 @@ def load_delta_file(con, delta_file_path, reprocess_loaded_deltas=False):
         logger.info(f"{delta_file_path} already loaded, skipping")
         return
 
+    data_date = datetime.datetime.strptime(data_date_str, '%Y%m')
     logger.info(f"Loading delta state from {delta_file_path}")
 
     polars_df = ps.read_csv(delta_file_path)
     polars_df = clean_dataframe(polars_df)
-    load_time = datetime.datetime.now(tz=datetime.UTC)
     history_df = polars_df.with_columns(
         ps.lit(str(delta_file_path)).alias('file_source'), 
-        ps.lit(load_time).alias('load_time'),
+        ps.lit(data_date).alias('data_date'),
         (ps.when(ps.col('action') == 'delete')
             .then(True)
             .otherwise(False)
@@ -172,6 +175,7 @@ def cli_entry(arg_list):
     return args
 
 def cli_script_entry():
+    logging.basicConfig(level=logging.INFO)
     args = cli_entry(sys.argv[1:])
     args.func(args)
 

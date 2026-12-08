@@ -8,6 +8,7 @@ CREATE OR REPLACE table warehouse.agents_history (
     category_id         string,
     is_deleted          boolean default false,
     file_source         string,
+    data_date           date,
     load_time           timestamp default now()
 )
 """
@@ -21,7 +22,7 @@ CREATE OR REPLACE VIEW warehouse.agents as (
         ,hire_date
         ,category_id
     from warehouse.agents_history
-    qualify row_number() over (partition by agent_id order by load_time desc) = 1
+    qualify row_number() over (partition by agent_id order by data_date, load_time desc) = 1
         and not is_deleted
     order by agent_id
 )
@@ -34,6 +35,7 @@ CREATE OR REPLACE table warehouse.contact_centers_history (
     location                    string,
     is_deleted                  boolean default false,
     file_source                 string,
+    data_date                   date,
     load_time                   timestamp default now()
 )
 """
@@ -45,7 +47,7 @@ CREATE OR REPLACE VIEW warehouse.contact_centers as (
         ,contact_center_name
         ,location
     from warehouse.contact_centers_history
-    qualify row_number() over (partition by contact_center_id order by load_time desc) = 1
+    qualify row_number() over (partition by contact_center_id order by data_date, load_time desc) = 1
         and not is_deleted
     order by contact_center_id
 )
@@ -58,6 +60,7 @@ CREATE OR REPLACE table warehouse.service_categories_history (
     department             string,
     is_deleted              boolean default false,
     file_source             string,
+    data_date               date,
     load_time               timestamp default now()
 )   
 """
@@ -69,7 +72,7 @@ CREATE OR REPLACE VIEW warehouse.service_categories as (
         ,category_name
         ,department
     from warehouse.service_categories_history
-    qualify row_number() over (partition by category_id order by load_time desc) = 1
+    qualify row_number() over (partition by category_id order by data_date, load_time desc) = 1
         and not is_deleted
     order by category_id
 )
@@ -90,6 +93,7 @@ CREATE OR REPLACE table warehouse.interactions_history (
     satisfaction_rating         INTEGER,
     is_deleted                  boolean default false,
     file_source                 string,
+    data_date                   date,
     load_time                   timestamp default now()
 )
 """
@@ -108,7 +112,7 @@ CREATE OR REPLACE VIEW warehouse.interactions as (
         ,interaction_end
         ,call_duration_minutes
         ,satisfaction_rating
-        ,row_number() over (partition by interaction_id order by load_time desc) as debug_rank
+        ,row_number() over (partition by interaction_id order by data_date, load_time desc) as debug_rank
     from warehouse.interactions_history
     qualify row_number() over (partition by interaction_id order by load_time desc) = 1
         and not is_deleted
