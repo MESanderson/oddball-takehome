@@ -112,10 +112,10 @@ which will output the following
 │ Boston MA NE        │         10.76923076923077 │
 └─────────────────────┴───────────────────────────┘
 ```
-Shwoing that `Boston MA NE` has the longest average call duration
+Shwoing that `Boston MA NE` has the longest average call duration. The result is calculated using a `mean` of the `total_call_duration` grouped by `contact_center_name`.
 
 #### Why might this be the case based on the interactions data?
-The report asks specifically to use the `total_call_duration` column which is only populated for phone_calls and is 0 for non phone calls . However there are other categories of interactions such as `web` and `email` that require work but log no phone call minutes and are still included in the call_duration due to the instructions indicating that total sum of `call_duration` should be used. This has the effect of weighting the averages lower than the should be.
+The report asks specifically to use the `total_call_duration` column which is only populated for phone_calls and is 0 for non phone calls. However, there are other categories of interactions such as `web` and `email` that require work but log no phone call minutes and are still included in the `total_call_duration` column due to the instructions indicating that total sum of `call_duration` should be used. This has the effect of weighting the averages lower than the should be.
 
 If the intention was to not include `call_duration` in the calculation when the channel was not a phone, the values would be:
 
@@ -130,7 +130,7 @@ If the intention was to not include `call_duration` in the calculation when the 
 └─────────────────────┴───────────────────────────┘
 ```
 
-which you can get with the following command that re-writes the `support-report` logic to only count call duration when the channel is a `phone`
+which you can get with the following command that re-writes the `support-report` logic to only sum call duration when the channel is a `phone`
 
 ```bash
 duckdb support_report.db -init answer_scripts/Answer3_phone_duration_only.sql --no-stdin
