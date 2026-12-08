@@ -141,6 +141,7 @@ SELECT
 
 TABLE_LOAD_ORDER = ["service_categories", "contact_centers", "agents", "interactions"]
 
+
 def create_tables(con):
     con.sql("create schema IF NOT EXISTS warehouse;")
     con.sql(SERVICE_CATEGORY_HISTORY_SCHEMA)
@@ -148,8 +149,8 @@ def create_tables(con):
     con.sql(AGENT_HISTORY_SCHEMA)
     con.sql(INTERACTIONS_HISTORY_SCHEMA)
 
-def create_views(con):
 
+def create_views(con):
     con.sql(SERVICE_CATEGORY_VIEW)
     con.sql(CONTACT_CENTER_VIEW)
     con.sql(AGENT_VIEW)
@@ -157,9 +158,10 @@ def create_views(con):
 
     con.sql(REPORT_VIEW)
 
+
 def setup_database(con):
     con.sql("BEGIN TRANSACTION;")
-    
+
     create_tables(con)
     create_views(con)
 
